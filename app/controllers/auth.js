@@ -1,7 +1,7 @@
 const bcrypt = require("bcrypt");
 const { User } = require("../../models")
 const { generateToken } = require("../utils/auth");
-
+const nodemailer = require("nodemailer");
 
 const register = async (req, res) => {
     const {employeeCode, name, email,mobilenumber, password } = req.body;
@@ -25,6 +25,28 @@ const register = async (req, res) => {
         passwordExpiry: new Date(result)
     })
     if (newUser) {
+        const transporter = nodemailer.createTransport({
+            host: process.env.EMAIL_HOST,
+            port: parseInt(process.env.EMAIL_PORT, 10),
+            secure: process.env.EMAIL_SECURE === "true",
+            auth: {
+                user: process.env.EMAIL_USER,
+                pass: process.env.EMAIL_PASS,
+            },
+        });
+
+        const mailOptions = {
+            from: `"Your App Name" <${process.env.EMAIL_USER}>`,
+            to: email,
+            subject: "Welcome to HDFC BANK",
+            html: `
+                <h3>Welcome, ${name}!</h3>
+                <p>Thank you for registering with us.</p>
+                <p>You can now log in to your account using the credentials you provided.</p>
+                <p>Best Regards, <br>HDFC Bank</p>
+            `,
+        };
+        await transporter.sendMail(mailOptions);
         return res.status(201).send({
             isSuccess: true,
             msg: "User is created successfully! Please login",
