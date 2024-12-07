@@ -18,6 +18,7 @@ module.exports = (sequelize, DataTypes) => {
     name: DataTypes.STRING,
     email: DataTypes.STRING,
     mobilenumber: DataTypes.STRING,
+    choosegame: DataTypes.STRING,
     password: DataTypes.STRING,
     passwordExpiry: DataTypes.DATE,
   }, {

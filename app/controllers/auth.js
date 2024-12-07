@@ -4,7 +4,7 @@ const { generateToken } = require("../utils/auth");
 const nodemailer = require("nodemailer");
 
 const register = async (req, res) => {
-    const {employeeCode, name, email,mobilenumber, password } = req.body;
+    const {employecode, name, email,mobilenumber,chosegame, password } = req.body;
     const user = await User.findOne({ where: { email: email } });
 
     if (user) {
@@ -17,10 +17,11 @@ const register = async (req, res) => {
     );
     const hashedPassword = await bcrypt.hash(password, 10);
     const newUser = await User.create({
-        employeeCode,
+        employeeCode:employecode,
         name,
         email,
         mobilenumber,
+        choosegame:chosegame,
         password:hashedPassword,
         passwordExpiry: new Date(result)
     })
@@ -36,7 +37,7 @@ const register = async (req, res) => {
         });
 
         const mailOptions = {
-            from: `"Your App Name" <${process.env.EMAIL_USER}>`,
+            from: `"HDFC BANK" <${process.env.EMAIL_USER}>`,
             to: email,
             subject: "Welcome to HDFC BANK",
             html: `
