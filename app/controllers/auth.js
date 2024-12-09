@@ -37,16 +37,17 @@ const register = async (req, res) => {
         });
 
         const mailOptions = {
-            from: `"HDFC BANK" <${process.env.EMAIL_USER}>`,
+            from: `"Analytiq 5.0" <${process.env.EMAIL_USER}>`,
             to: email,
-            subject: "Welcome to HDFC BANK",
+            subject: "Thank You for Registering for Analytiq 5.0!",
             html: `
-                <h3>Welcome, ${name}!</h3>
-                <p>Thank you for registering with us.</p>
-                <p>You can now log in to your account using the credentials you provided.</p>
-                <p>Best Regards, <br>HDFC Bank</p>
+                <h3>Dear ${name},</h3>
+                <p>Thank you for registering for <strong>Analytiq 5.0!</strong> We're thrilled to have you on board for this exciting online gaming event.</p>
+                <p>We will be live soon on <a href="https://games.coact.live/analytiq5/login" target="_blank">https://games.coact.live/analytiq5/login</a></p>
+                <p>Warm regards, <br><strong>Team Analytiq 5.0 </strong></p>
             `,
         };
+
         await transporter.sendMail(mailOptions);
         return res.status(201).send({
             isSuccess: true,
