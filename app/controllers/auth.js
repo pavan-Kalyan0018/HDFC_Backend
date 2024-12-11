@@ -96,12 +96,96 @@ const login = async (req, res) => {
     } else {
         return res.json({
             isSuccess: false,
-            msg: "Invalid authentication!!", // Password mismatch
+            msg: "Invalid authentication!!",
         });
     }
 }
+const verifyToken = async (req, res) => {
+  const user = await User.findOne({
+    where: { email: req.user.email, token: req.token },
+  });
+  if (user) {
+    return res.status(200).json({
+      isSuccess: true,
+      msg: "Valid user",
+      user: {
+        name: `${user.firstName} ${user.lastName}`,
+        email: user.email,
+        id: user.id,
+        token: req.token,
+        roles: await user.getRoles({
+          attributes: ["id", "name", "permissions"],
+          where: { isDeleted: 0 },
+        }),
+      },
+    });
+  }
+  res.status(401).json({
+    isSuccess: false,
+    msg: "Unauthorized!",
+  });
+};
+
+const logout = async (req, res) => {
+    const user = await User.findOne({
+      where: { email: req.user.email, token: req.token },
+    });
+
+    if (user) {
+      user.token = null;
+      await user.save();
+      return res
+        .status(200)
+        .json({ isSuccess: true, msg: "Successfully logged out!" });
+    } else {
+      return res.status(400).json({ isSuccess: false, msg: "Logout failed!" });
+    }
+  };
+  const validateEmail = async (req, res) => {
+    const { email } = req.body;
+
+    const user = await User.findOne({
+      where: { email: email },
+    });
+    if (user) {
+      return res.json({
+        isSuccess: true,
+        msg: "Please enter your new password",
+      });
+    } else {
+      return res.json({
+        isSuccess: false,
+        msg: "User does not exist or invalid secret key!",
+      });
+    }
+  };
+  const updatePassword = async (req, res) => {
+    const {  email, newPassword } = req.body;
+    const user = await User.findOne({ where: { email: email } });
+    if (user) {
+      const todayDate = new Date();
+      const result = todayDate.setDate(
+        todayDate.getDate() + process.env.PASSWORDEXPIRY
+      );
+      user.password = newPassword;
+      user.passwordExpiry = new Date(result);
+      await user.save();
+
+      return res.json({
+        isSuccess: true,
+        msg: "Password has been updated successfully",
+      });
+    } else {
+      throw new Error("You are trying to mulfunctioning!!");
+    }
+  };
+
 
 module.exports = {
     register,
-    login
+    login,
+    verifyToken,
+    logout,
+    validateEmail,
+    updatePassword
 };
