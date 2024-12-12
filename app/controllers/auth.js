@@ -89,6 +89,7 @@ const login = async (req, res) => {
                 name: user.name,
                 email: user.email,
                 id: user.id,
+                choosegame:user.choosegame,
                 token,
             },
             msg: "User logged in successfully!",
