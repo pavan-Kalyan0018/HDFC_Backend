@@ -22,32 +22,27 @@ module.exports = (sequelize, DataTypes) => {
         },
         onDelete: 'CASCADE',
       },
-      evt: {
-        type: DataTypes.STRING,
-        allowNull: false,
-        comment: 'Event identifier',
-      },
       winner: {
         type: DataTypes.STRING,
         allowNull: true,
         comment: 'The winner of the game',
       },
-      blackTime: {
+      black_time: {
         type: DataTypes.INTEGER,
         allowNull: true,
         comment: 'Time for the black player in seconds',
       },
-      whiteTime: {
+      white_time: {
         type: DataTypes.INTEGER,
         allowNull: true,
         comment: 'Time for the white player in seconds',
       },
-      gameType: {
+      game_type: {
         type: DataTypes.STRING,
         allowNull: false,
         comment: 'Type of game (e.g., standard chess, blitz)',
       },
-      whiteScore: {
+      white_score: {
         type: DataTypes.INTEGER,
         allowNull: true,
         comment: 'Score of the white player',
