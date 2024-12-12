@@ -1,0 +1,13 @@
+const express = require("express");
+const router = express.Router();
+
+const authController = require("../controllers/games");
+const { verifyToken } = require("../middlewares/auth");
+const { asyncHandler } = require("../middlewares/asyncHandler");
+router.post("/sudukoscore", asyncHandler(authController.saveScore));
+router.post("/chessscore", asyncHandler(authController.saveChessScore));
+
+module.exports = router;
+
+
+module.exports = router;

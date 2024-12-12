@@ -11,6 +11,11 @@ module.exports = (sequelize, DataTypes) => {
      */
     static associate(models) {
       // define association here
+      User.hasMany(models.SudokuScore, { // Assuming SudokuScore is the model for the 'sudoku_scores' table
+        foreignKey: 'userId', // This should match the column name in the 'sudoku_scores' table
+        as: 'scores', // This can be used to refer to related scores for a user
+        onDelete: 'CASCADE',
+      });
     }
   }
   User.init({
