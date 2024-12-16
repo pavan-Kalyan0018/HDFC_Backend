@@ -1,6 +1,6 @@
 const { SudokuScore, User,ChessScore } = require("../../models");
 
-const saveScore = async (req, res) => {
+const saveSudokuScore = async (req, res) => {
   const {
     userId,
     score,
@@ -34,51 +34,171 @@ const saveScore = async (req, res) => {
     data: newScore,
   });
 };
-const saveChessScore = async (req, res) => {
+const getLeaderboardsuduko = async (req, res) => {
   try {
-    const { blackTime, gameType, userId, whiteScore, whiteTime, winner } = req.body;
-    console.log("Request Body:", req.body);
-
-    // Validate required fields
-    if (!userId || blackTime === undefined || whiteTime === undefined || whiteScore === undefined) {
-      return res.status(400).json({ message: "Missing required fields." });
-    }
-
-    // Check if user exists
-    const user = await User.findByPk(userId);
-    if (!user) {
-      return res.status(404).json({ message: "User not found." });
-    }
-
-    // Create chess score entry
-    const newChessScore = await ChessScore.create({
-      userId,
-      winner,
-      black_time: blackTime,
-      white_time: whiteTime,
-      game_type: gameType,
-      white_score: whiteScore,
+    const leaderboard = await SudokuScore.findAll({
+      order: [
+        ['score', 'DESC'],
+        ['time', 'ASC'],
+      ],
+      include: [
+        {
+          model: User,
+          attributes: ['id', 'employeeCode', 'name', 'email'],
+        },
+      ],
+      limit: 10,
     });
 
-    // Respond with success
-    return res.status(201).json({
-      message: "Chess score saved successfully.",
-      data: newChessScore,
+    if (!leaderboard) {
+      return res.status(500).json({
+        message: 'Error fetching leaderboard.',
+      });
+    }
+
+    const standardizedLeaderboard = leaderboard.map((entry) => {
+      const { User, score, time, ...rest } = entry.toJSON();
+      return {
+        ...rest,
+        score,
+        time,
+        userId: User.id,
+        employeeCode: User.employeeCode,
+        name: User.name,
+        email: User.email,
+      };
     });
 
+    const uniqueLeaderboard = [];
+    const userIds = new Set();
+
+    for (const entry of standardizedLeaderboard) {
+      if (!userIds.has(entry.userId)) {
+        uniqueLeaderboard.push(entry);
+        userIds.add(entry.userId);
+      }
+    }
+
+    return res.status(200).json({
+      message: 'Leaderboard fetched successfully.',
+      data: uniqueLeaderboard,
+    });
   } catch (error) {
-    // Log the error for debugging
-    console.error("Error saving chess score:", error);
-
-    // Respond with an appropriate error message
     return res.status(500).json({
-      message: "Internal server error. Please try again later.",
-      error: error.message, // Optional: include this for more debugging details
+      message: 'An error occurred while fetching the leaderboard.',
+      error: error.message,
+    });
+  }
+};
+
+
+
+const saveChessScore = async (req, res) => {
+  const { blackTime, gameType, userId, whiteScore, whiteTime, winner } = req.body;
+
+  if (!userId || blackTime === undefined || whiteTime === undefined || whiteScore === undefined) {
+    return res.status(400).json({ message: "Missing required fields." });
+  }
+
+  const user = await User.findByPk(userId);
+  if (!user) {
+    return res.status(404).json({ message: "User not found." });
+  }
+
+  const newChessScore = await ChessScore.create({
+    userId,
+    winner,
+    black_time: blackTime,
+    white_time: whiteTime,
+    game_type: gameType,
+    white_score: whiteScore,
+  });
+
+  return res.status(201).json({
+    message: "Chess score saved successfully.",
+    data: newChessScore,
+  });
+};
+const getChessLeaderboard = async (req, res) => {
+  try {
+    const leaderboard = await ChessScore.findAll({
+      order: [
+        ['white_score', 'DESC'],
+        ['white_time', 'ASC'],
+      ],
+      include: [
+        {
+          model: User,
+          attributes: ['id', 'employeeCode', 'name', 'email'],
+        },
+      ],
+      limit: 10,
+    });
+
+    if (!leaderboard) {
+      return res.status(500).json({
+        message: 'Error fetching chess leaderboard.',
+      });
+    }
+
+    const standardizedLeaderboard = leaderboard.map((entry) => {
+      const { User, white_score, white_time, ...rest } = entry.toJSON();
+      return {
+        ...rest,
+        score: white_score, // Map white_score to score
+        time: white_time,   // Map white_time to time
+        userId: User.id,
+        employeeCode: User.employeeCode,
+        name: User.name,
+        email: User.email,
+      };
+    });
+
+    const uniqueLeaderboard = [];
+    const userIds = new Set();
+
+    for (const entry of standardizedLeaderboard) {
+      if (!userIds.has(entry.userId)) {
+        uniqueLeaderboard.push(entry);
+        userIds.add(entry.userId);
+      }
+    }
+
+    return res.status(200).json({
+      message: 'Chess leaderboard fetched successfully.',
+      data: uniqueLeaderboard,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: 'An error occurred while fetching the chess leaderboard.',
+      error: error.message,
+    });
+  }
+};
+
+const getuserBygame = async (req, res) => {
+  const id = req.params.id;
+  const user = await User.findOne({ where: { id: id } });
+  if (user) {
+    return res.json({
+      isSuccess: true,
+      user:{
+        name:user.name,
+        choosegame:user.choosegame
+      }
+    });
+  } else {
+    return res.json({
+      isSuccess: false,
+      msg: "User not found",
     });
   }
 };
 
 module.exports = {
-  saveScore,
+  saveSudokuScore,
+  getLeaderboardsuduko,
   saveChessScore,
+  getChessLeaderboard,
+  getuserBygame
 };
