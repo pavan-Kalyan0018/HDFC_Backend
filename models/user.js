@@ -26,6 +26,14 @@ module.exports = (sequelize, DataTypes) => {
     choosegame: DataTypes.STRING,
     password: DataTypes.STRING,
     passwordExpiry: DataTypes.DATE,
+    isLoggedIn: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
+    },
+    lastLogin: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
   }, {
     sequelize,
     tableName: "users",

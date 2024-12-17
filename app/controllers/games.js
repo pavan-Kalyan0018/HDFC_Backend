@@ -194,11 +194,70 @@ const getuserBygame = async (req, res) => {
     });
   }
 };
+const getTopPlayers = async (req, res) => {
+  const sudokuTopPlayers = await SudokuScore.findAll({
+    order: [
+      ['score', 'DESC'],
+      ['time', 'ASC'],
+    ],
+    include: [
+      {
+        model: User,
+        attributes: ['id', 'employeeCode', 'name', 'email'],
+      },
+    ],
+    limit: 2,
+  });
+  const standardizedSudoku = sudokuTopPlayers.map((entry) => {
+    const { User, score, time, ...rest } = entry.toJSON();
+    return {
+      game: 'Sudoku',
+      score,
+      time,
+      userId: User.id,
+      employeeCode: User.employeeCode,
+      name: User.name,
+      email: User.email,
+    };
+  });
+  const chessTopPlayers = await ChessScore.findAll({
+    order: [
+      ['white_score', 'DESC'],
+      ['white_time', 'ASC'],
+    ],
+    include: [
+      {
+        model: User,
+        attributes: ['id', 'employeeCode', 'name', 'email'],
+      },
+    ],
+    limit: 2,
+  });
+
+  const standardizedChess = chessTopPlayers.map((entry) => {
+    const { User, white_score, white_time, ...rest } = entry.toJSON();
+    return {
+      game: 'Chess',
+      score: white_score,
+      time: white_time,
+      userId: User.id,
+      employeeCode: User.employeeCode,
+      name: User.name,
+      email: User.email,
+    };
+  });
+  const combinedLeaderboard = [...standardizedSudoku, ...standardizedChess];
+  return res.status(200).json({
+    message: 'Top players fetched successfully.',
+    data: combinedLeaderboard,
+  });
+};
 
 module.exports = {
   saveSudokuScore,
   getLeaderboardsuduko,
   saveChessScore,
   getChessLeaderboard,
-  getuserBygame
+  getuserBygame,
+  getTopPlayers
 };

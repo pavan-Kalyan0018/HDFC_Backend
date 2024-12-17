@@ -60,26 +60,37 @@ const register = async (req, res) => {
 const login = async (req, res) => {
   const { email, password } = req.body;
 
-  const user = await User.findOne({ where: { email } });
+  try {
+    const user = await User.findOne({ where: { email } });
 
-  if (!user) {
-    return res.json({
-      isSuccess: false,
-      msg: "Invalid Authentication! User not found",
-    });
-  }
-  const passwordMatch = await bcrypt.compare(password, user.password);
+    if (!user) {
+      return res.status(404).json({
+        isSuccess: false,
+        msg: "Invalid Authentication! User not found",
+      });
+    }
 
-  if (passwordMatch) {
+    const passwordMatch = await bcrypt.compare(password, user.password);
+
+    if (!passwordMatch) {
+      return res.status(401).json({
+        isSuccess: false,
+        msg: "Invalid authentication!!",
+      });
+    }
+
     const token = await generateToken({
       userId: user.id,
       employeeCode: user.employeeCode,
       email: user.email,
-      name: user.firstName,
+      name: user.name,
       classId: user.classId,
     });
 
     user.token = token;
+    user.isLoggedIn = true;
+    user.lastLogin = new Date();
+    user.lastActive = new Date();
     await user.save();
 
     return res.status(200).json({
@@ -90,16 +101,20 @@ const login = async (req, res) => {
         id: user.id,
         choosegame: user.choosegame,
         token,
+        isLoggedIn: user.isLoggedIn,
+        lastLogin: user.lastLogin,
       },
       msg: "User logged in successfully!",
     });
-  } else {
-    return res.json({
+  } catch (error) {
+    console.error("Login Error:", error);
+    return res.status(500).json({
       isSuccess: false,
-      msg: "Invalid authentication!!",
+      msg: "An error occurred during login.",
     });
   }
 };
+
 const verifyToken = async (req, res) => {
   const user = await User.findOne({
     where: { email: req.user.email, token: req.token },
@@ -238,6 +253,68 @@ const getuserdetailsById = async (req, res) => {
   }
 };
 
+const getLoggedInUsers = async (req, res) => {
+  try {
+    const users = await User.findAll({ where: { isLoggedIn: true } });
+    res.json({ isSuccess: true, users });
+  } catch (error) {
+    console.error("Error fetching logged-in users:", error);
+    res.status(500).json({ isSuccess: false, msg: "Error fetching users" });
+  }
+};
+const getLiveUsers = async (req, res) => {
+  try {
+    const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+    const users = await User.findAll({
+      where: {
+        lastActive: { [Op.gt]: fiveMinutesAgo }, // Sequelize operator for greater than
+      },
+    });
+    res.json({ isSuccess: true, users });
+  } catch (error) {
+    console.error("Error fetching live users:", error);
+    res.status(500).json({ isSuccess: false, msg: "Error fetching users" });
+  }
+};
+const getAllUsers = async (req, res) => {
+  try {
+    const users = await User.findAll({
+      attributes: [
+        'id',
+        'employeeCode',
+        'name',
+        'email',
+        'mobilenumber',
+        'choosegame',
+        'isLoggedIn',
+        'lastLogin',
+        'lastActive',
+        'createdAt',
+        'updatedAt',
+      ],
+    });
+
+    if (!users.length) {
+      return res.status(404).json({
+        isSuccess: false,
+        msg: "No users found",
+      });
+    }
+
+    return res.status(200).json({
+      isSuccess: true,
+      users,
+    });
+  } catch (error) {
+    console.error("Error fetching users:", error);
+    return res.status(500).json({
+      isSuccess: false,
+      msg: "An error occurred while fetching users",
+    });
+  }
+};
+
+
 module.exports = {
   register,
   login,
@@ -246,4 +323,7 @@ module.exports = {
   validateEmail,
   updatePassword,
   getuserdetailsById,
+  getLoggedInUsers,
+  getLiveUsers,
+  getAllUsers
 };
