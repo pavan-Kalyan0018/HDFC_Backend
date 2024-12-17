@@ -2,6 +2,7 @@ const bcrypt = require("bcrypt");
 const { User } = require("../../models");
 const { generateToken } = require("../utils/auth");
 const nodemailer = require("nodemailer");
+const { Op } = require('sequelize');
 
 const register = async (req, res) => {
   const { employecode, name, email, mobilenumber, chosegame, password } =
@@ -253,29 +254,25 @@ const getuserdetailsById = async (req, res) => {
   }
 };
 
-const getLoggedInUsers = async (req, res) => {
-  try {
-    const users = await User.findAll({ where: { isLoggedIn: true } });
-    res.json({ isSuccess: true, users });
-  } catch (error) {
-    console.error("Error fetching logged-in users:", error);
-    res.status(500).json({ isSuccess: false, msg: "Error fetching users" });
-  }
+const getLoggedInUsers = async (req, res, next) => {
+  const count = await User.count({
+    where: { isLoggedIn: true }
+  });
+  res.json({ isSuccess: true, count });
 };
-const getLiveUsers = async (req, res) => {
-  try {
-    const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
-    const users = await User.findAll({
-      where: {
-        lastActive: { [Op.gt]: fiveMinutesAgo }, // Sequelize operator for greater than
-      },
-    });
-    res.json({ isSuccess: true, users });
-  } catch (error) {
-    console.error("Error fetching live users:", error);
-    res.status(500).json({ isSuccess: false, msg: "Error fetching users" });
-  }
+
+const getLiveUsers = async (req, res, next) => {
+  const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+  const count = await User.count({
+    where: {
+      lastActive: { [Op.gt]: fiveMinutesAgo },
+    },
+  });
+  res.json({ isSuccess: true, count });
 };
+
+
+
 const getAllUsers = async (req, res) => {
   try {
     const users = await User.findAll({
@@ -284,11 +281,9 @@ const getAllUsers = async (req, res) => {
         'employeeCode',
         'name',
         'email',
-        'mobilenumber',
         'choosegame',
         'isLoggedIn',
         'lastLogin',
-        'lastActive',
         'createdAt',
         'updatedAt',
       ],
@@ -313,6 +308,8 @@ const getAllUsers = async (req, res) => {
     });
   }
 };
+
+
 
 
 module.exports = {

@@ -146,7 +146,7 @@ const getChessLeaderboard = async (req, res) => {
       return {
         ...rest,
         score: white_score, // Map white_score to score
-        time: white_time,   // Map white_time to time
+        time: Math.round(white_time / 60000),  // Map white_time to time
         userId: User.id,
         employeeCode: User.employeeCode,
         name: User.name,
