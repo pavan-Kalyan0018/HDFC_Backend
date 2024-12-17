@@ -1,8 +1,8 @@
 const bcrypt = require("bcrypt");
-const { User } = require("../../models");
+const { User, Role } = require("../../models");
 const { generateToken } = require("../utils/auth");
 const nodemailer = require("nodemailer");
-const { Op } = require('sequelize');
+const { Op } = require("sequelize");
 
 const register = async (req, res) => {
   const { employecode, name, email, mobilenumber, chosegame, password } =
@@ -62,7 +62,14 @@ const login = async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const user = await User.findOne({ where: { email } });
+    const user = await User.findOne({
+      where: { email: req.body.email },
+      include: {
+        model: Role,
+        as: "roles", // This must match the alias defined in the association
+        attributes: ["id", "name"],
+      },
+    });
 
     if (!user) {
       return res.status(404).json({
@@ -236,27 +243,46 @@ const updatePassword = async (req, res) => {
   }
 };
 const getuserdetailsById = async (req, res) => {
-  const id = req.params.id;
-  const user = await User.findOne({ where: { id: id } });
-  if (user) {
-    return res.json({
-      isSuccess: true,
-      user:{
-        name:user.name,
-        choosegame:user.choosegame
-      }
+  try {
+    const id = req.params.id;
+
+    const user = await User.findOne({
+      where: { id: id },
+      include: {
+        model: Role,
+        as: "roles",
+        through: { attributes: [] },
+        attributes: ["name"],
+      },
     });
-  } else {
-    return res.json({
+
+    if (!user) {
+      return res.status(404).json({
+        isSuccess: false,
+        msg: "User not found",
+      });
+    }
+
+    return res.status(200).json({
+      isSuccess: true,
+      user: {
+        name: user.name,
+        choosegame: user.choosegame,
+        roles: user.roles.map((role) => role.name), // Access using alias
+      },
+    });
+  } catch (error) {
+    console.error("Error fetching user details:", error);
+    return res.status(500).json({
       isSuccess: false,
-      msg: "User not found",
+      msg: "An error occurred while fetching user details",
     });
   }
 };
 
 const getLoggedInUsers = async (req, res, next) => {
   const count = await User.count({
-    where: { isLoggedIn: true }
+    where: { isLoggedIn: true },
   });
   res.json({ isSuccess: true, count });
 };
@@ -271,21 +297,19 @@ const getLiveUsers = async (req, res, next) => {
   res.json({ isSuccess: true, count });
 };
 
-
-
 const getAllUsers = async (req, res) => {
   try {
     const users = await User.findAll({
       attributes: [
-        'id',
-        'employeeCode',
-        'name',
-        'email',
-        'choosegame',
-        'isLoggedIn',
-        'lastLogin',
-        'createdAt',
-        'updatedAt',
+        "id",
+        "employeeCode",
+        "name",
+        "email",
+        "choosegame",
+        "isLoggedIn",
+        "lastLogin",
+        "createdAt",
+        "updatedAt",
       ],
     });
 
@@ -309,9 +333,6 @@ const getAllUsers = async (req, res) => {
   }
 };
 
-
-
-
 module.exports = {
   register,
   login,
@@ -322,5 +343,5 @@ module.exports = {
   getuserdetailsById,
   getLoggedInUsers,
   getLiveUsers,
-  getAllUsers
+  getAllUsers,
 };
