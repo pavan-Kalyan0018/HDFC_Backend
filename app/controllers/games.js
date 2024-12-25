@@ -34,6 +34,7 @@ const saveSudokuScore = async (req, res) => {
     data: newScore,
   });
 };
+
 const getLeaderboardsuduko = async (req, res) => {
   try {
     const leaderboard = await SudokuScore.findAll({
@@ -119,6 +120,7 @@ const saveChessScore = async (req, res) => {
     data: newChessScore,
   });
 };
+
 const getChessLeaderboard = async (req, res) => {
   try {
     const leaderboard = await ChessScore.findAll({
@@ -195,63 +197,59 @@ const getuserBygame = async (req, res) => {
   }
 };
 const getTopPlayers = async (req, res) => {
-  const sudokuTopPlayers = await SudokuScore.findAll({
-    order: [
-      ['score', 'DESC'],
-      ['time', 'ASC'],
-    ],
-    include: [
-      {
-        model: User,
-        attributes: ['id', 'employeeCode', 'name', 'email'],
-      },
-    ],
-    limit: 2,
-  });
-  const standardizedSudoku = sudokuTopPlayers.map((entry) => {
-    const { User, score, time, ...rest } = entry.toJSON();
-    return {
-      game: 'Sudoku',
-      score,
-      time,
-      userId: User.id,
-      employeeCode: User.employeeCode,
-      name: User.name,
-      email: User.email,
-    };
-  });
-  const chessTopPlayers = await ChessScore.findAll({
-    order: [
-      ['white_score', 'DESC'],
-      ['white_time', 'ASC'],
-    ],
-    include: [
-      {
-        model: User,
-        attributes: ['id', 'employeeCode', 'name', 'email'],
-      },
-    ],
-    limit: 2,
-  });
+  try {
+    const sudokuTopPlayers = await SudokuScore.findAll({
+      order: [['score', 'DESC']],
+      include: [{ model: User, attributes: ['id', 'employeeCode', 'name', 'email'] }],
+    });
 
-  const standardizedChess = chessTopPlayers.map((entry) => {
-    const { User, white_score, white_time, ...rest } = entry.toJSON();
-    return {
-      game: 'Chess',
-      score: white_score,
-      time: white_time,
-      userId: User.id,
-      employeeCode: User.employeeCode,
-      name: User.name,
-      email: User.email,
-    };
-  });
-  const combinedLeaderboard = [...standardizedSudoku, ...standardizedChess];
-  return res.status(200).json({
-    message: 'Top players fetched successfully.',
-    data: combinedLeaderboard,
-  });
+    const standardizedSudoku = sudokuTopPlayers.map((entry) => {
+      const { User, score, time } = entry.toJSON();
+      return {
+        game: 'Sudoku',
+        score,
+        time,
+        userId: User.id,
+        employeeCode: User.employeeCode,
+        name: User.name,
+        email: User.email,
+      };
+    });
+
+    const chessTopPlayers = await ChessScore.findAll({
+      order: [['white_score', 'DESC']],
+      include: [{ model: User, attributes: ['id', 'employeeCode', 'name', 'email'] }],
+    });
+
+    const standardizedChess = chessTopPlayers.map((entry) => {
+      const { User, white_score, white_time } = entry.toJSON();
+      return {
+        game: 'Chess',
+        score: Math.round(white_score),
+        time: white_time,
+        userId: User.id,
+        employeeCode: User.employeeCode,
+        name: User.name,
+        email: User.email,
+      };
+    });
+
+    // Combine and sort by score in descending order
+    const combinedLeaderboard = [...standardizedSudoku, ...standardizedChess].sort((a, b) => b.score - a.score);
+
+    return res.status(200).json({
+      message: 'Top players fetched successfully.',
+      data: combinedLeaderboard,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: 'An error occurred while fetching the top players.',
+      error: error.message,
+    });
+  }
 };
+
+
 
 module.exports = {
   saveSudokuScore,

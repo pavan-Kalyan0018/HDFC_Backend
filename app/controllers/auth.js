@@ -83,7 +83,7 @@ const login = async (req, res) => {
     if (!passwordMatch) {
       return res.status(401).json({
         isSuccess: false,
-        msg: "Invalid authentication!!",
+        msg: "Wrong password",
       });
     }
 
@@ -267,6 +267,7 @@ const getuserdetailsById = async (req, res) => {
       isSuccess: true,
       user: {
         name: user.name,
+        email: user.email,
         choosegame: user.choosegame,
         roles: user.roles.map((role) => role.name), // Access using alias
       },
