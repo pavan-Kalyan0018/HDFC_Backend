@@ -226,7 +226,7 @@ const getTopPlayers = async (req, res) => {
       return {
         game: 'Chess',
         score: Math.round(white_score),
-        time: white_time,
+        time: Math.round(white_time / 60000), // Convert time to minutes
         userId: User.id,
         employeeCode: User.employeeCode,
         name: User.name,
@@ -234,8 +234,29 @@ const getTopPlayers = async (req, res) => {
       };
     });
 
+    const scrabbleTopPlayers = await Scrabble.findAll({
+      order: [['playerScore', 'DESC']],
+      include: [{ model: User, attributes: ['id', 'employeeCode', 'name', 'email'] }],
+    });
 
-    const combinedLeaderboard = [...standardizedSudoku, ...standardizedChess].sort((a, b) => b.score - a.score);
+    const standardizedScrabble = scrabbleTopPlayers.map((entry) => {
+      const { User, playerScore, completedTime } = entry.toJSON();
+      return {
+        game: 'Scrabble',
+        score: Math.round(playerScore), // Use playerScore for leaderboard
+        time: Math.round(completedTime / 60000), // Convert time to minutes
+        userId: User.id,
+        employeeCode: User.employeeCode,
+        name: User.name,
+        email: User.email,
+      };
+    });
+
+    const combinedLeaderboard = [
+      ...standardizedSudoku,
+      ...standardizedChess,
+      ...standardizedScrabble,
+    ].sort((a, b) => b.score - a.score); // Sort by score in descending order
 
     return res.status(200).json({
       message: 'Top players fetched successfully.',
@@ -248,6 +269,7 @@ const getTopPlayers = async (req, res) => {
     });
   }
 };
+
 
 const saveScrabbleScore = async (req, res) => {
   console.log(req.body);  // Log incoming data for debugging
@@ -280,8 +302,8 @@ const saveScrabbleScore = async (req, res) => {
 const getScrabbleLeaderboard = (req, res) => {
   Scrabble.findAll({
     order: [
-      ['score', 'DESC'],
-      ['completed_time', 'ASC'],
+      ['playerScore', 'DESC'],
+      ['completedTime', 'ASC'],
     ],
     include: [
       {
@@ -299,11 +321,11 @@ const getScrabbleLeaderboard = (req, res) => {
       }
 
       const standardizedLeaderboard = leaderboard.map((entry) => {
-        const { User, score, completed_time } = entry.toJSON();
+        const { User, playerScore, completedTime } = entry.toJSON();
         return {
           game: 'Scrabble', // Specify the game name
-          score: Math.round(score), // Ensure the score is standardized
-          time: Math.round(completed_time / 60000), // Convert time to minutes
+          score: Math.round(playerScore), // Ensure the score is standardized
+          time: Math.round(completedTime / 60000), // Convert time to minutes
           userId: User.id,
           employeeCode: User.employeeCode,
           name: User.name,
