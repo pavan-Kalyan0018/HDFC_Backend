@@ -16,12 +16,19 @@ router.get(
   asyncHandler(authController.getChessLeaderboard)
 );
 router.get(
+  "/getscrabbleleaderboard",
+  verifyToken,
+  asyncHandler(authController.getScrabbleLeaderboard)
+);
+router.get(
   "/gettoplayers",
   verifyToken,
   asyncHandler(authController.getTopPlayers)
 );
 
 router.post("/chessscore", asyncHandler(authController.saveChessScore));
+router.post("/scrabble", asyncHandler(authController.saveScrabbleScore));
+
 
 module.exports = router;
 

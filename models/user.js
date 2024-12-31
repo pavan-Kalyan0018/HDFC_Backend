@@ -15,7 +15,11 @@ module.exports = (sequelize, DataTypes) => {
         as: "scores",
         onDelete: "CASCADE",
       });
-
+      User.hasMany(models.Scrabble, {
+        foreignKey: "userId",
+        as: "Scrabble",
+        onDelete: "CASCADE",
+      });
       // Many-to-many relationship with Role through UserRole
       User.belongsToMany(models.Role, {
         through: models.UserRole,

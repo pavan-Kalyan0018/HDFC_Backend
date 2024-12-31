@@ -1,4 +1,4 @@
-const { SudokuScore, User,ChessScore } = require("../../models");
+const { SudokuScore, User,ChessScore,Scrabble } = require("../../models");
 
 const saveSudokuScore = async (req, res) => {
   const {
@@ -234,7 +234,7 @@ const getTopPlayers = async (req, res) => {
       };
     });
 
-    // Combine and sort by score in descending order
+
     const combinedLeaderboard = [...standardizedSudoku, ...standardizedChess].sort((a, b) => b.score - a.score);
 
     return res.status(200).json({
@@ -249,7 +249,90 @@ const getTopPlayers = async (req, res) => {
   }
 };
 
+const saveScrabbleScore = async (req, res) => {
+  console.log(req.body);  // Log incoming data for debugging
+  const { userId, playerScore, computerScore, result, completedTime } = req.body;
 
+  if (!userId || playerScore === undefined || computerScore === undefined || !result || !completedTime) {
+    return res.status(400).json({ message: "Missing required fields." });
+  }
+
+  const user = await User.findByPk(userId);
+  if (!user) {
+    return res.status(404).json({ message: "User not found." });
+  }
+
+  const newScrabbleScore = await Scrabble.create({
+    userId,
+    playerScore,
+    computerScore,
+    result,
+    completedTime,
+  });
+
+  return res.status(201).json({
+    message: "Scrabble score saved successfully.",
+    data: newScrabbleScore,
+  });
+};
+
+
+const getScrabbleLeaderboard = (req, res) => {
+  Scrabble.findAll({
+    order: [
+      ['score', 'DESC'],
+      ['completed_time', 'ASC'],
+    ],
+    include: [
+      {
+        model: User,
+        attributes: ['id', 'employeeCode', 'name', 'email'],
+      },
+    ],
+    limit: 10,
+  })
+    .then((leaderboard) => {
+      if (!leaderboard) {
+        return res.status(500).json({
+          message: 'Error fetching Scrabble leaderboard.',
+        });
+      }
+
+      const standardizedLeaderboard = leaderboard.map((entry) => {
+        const { User, score, completed_time } = entry.toJSON();
+        return {
+          game: 'Scrabble', // Specify the game name
+          score: Math.round(score), // Ensure the score is standardized
+          time: Math.round(completed_time / 60000), // Convert time to minutes
+          userId: User.id,
+          employeeCode: User.employeeCode,
+          name: User.name,
+          email: User.email,
+        };
+      });
+
+      const uniqueLeaderboard = [];
+      const userIds = new Set();
+
+      for (const entry of standardizedLeaderboard) {
+        if (!userIds.has(entry.userId)) {
+          uniqueLeaderboard.push(entry);
+          userIds.add(entry.userId);
+        }
+      }
+
+      return res.status(200).json({
+        message: 'Scrabble leaderboard fetched successfully.',
+        data: uniqueLeaderboard,
+      });
+    })
+    .catch((error) => {
+      return res.status(500).json({
+        message: 'An error occurred while fetching the Scrabble leaderboard.',
+        error: error.message,
+      });
+    });
+};
 
 module.exports = {
   saveSudokuScore,
@@ -257,5 +340,8 @@ module.exports = {
   saveChessScore,
   getChessLeaderboard,
   getuserBygame,
-  getTopPlayers
+  getTopPlayers,
+  saveScrabbleScore,
+  getScrabbleLeaderboard
+
 };
