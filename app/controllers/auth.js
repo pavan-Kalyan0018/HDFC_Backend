@@ -267,6 +267,7 @@ const getuserdetailsById = async (req, res) => {
       isSuccess: true,
       user: {
         name: user.name,
+        employeeCode: user.employeeCode,
         email: user.email,
         choosegame: user.choosegame,
         roles: user.roles.map((role) => role.name), // Access using alias
