@@ -51,7 +51,7 @@ const register = async (req, res) => {
     await transporter.sendMail(mailOptions);
     return res.status(201).send({
       isSuccess: true,
-      msg: "User is created successfully! Please login",
+      msg: "User is created successfully! Kindly check your mail for login details",
     });
   } else {
     throw new Error("Something went wrong while creating the account!");
