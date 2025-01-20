@@ -12,11 +12,11 @@ const saveSudokuScore = async (req, res) => {
     numHints,
   } = req.body;
 
-  const user = await User.findByPk(userId);
+  // const user = await User.findByPk(userId);
 
-  if (!user) {
-    return res.status(404).json({ message: "User not found." });
-  }
+  // if (!user) {
+  //   return res.status(404).json({ message: "User not found." });
+  // }
 
   const newScore = await SudokuScore.create({
     userId,

@@ -43,7 +43,7 @@ const register = async (req, res) => {
       html: `
                 <h3>Dear ${name},</h3>
                 <p>Thank you for registering for <strong>Analytiq 5.0!</strong> We're thrilled to have you on board for this exciting online gaming event.</p>
-                <p>We will be live soon on <a href="https://games.coact.live/analytiq5/login" target="_blank">https://games.coact.live/analytiq5/login</a></p>
+                <p>We will be live soon on <a href="https://games.coact.live/sign-in" target="_blank">https://games.coact.live/sign-in</a></p>
                 <p>Warm regards, <br><strong>Team Analytiq 5.0 </strong></p>
             `,
     };
@@ -193,7 +193,7 @@ const validateEmail = async (req, res) => {
           <h3>Hello,</h3>
           <p>We received a request to reset your password.</p>
           <p>If you requested this, please click the link below to set your new password:</p>
-          <a href="http://localhost:4000/set-new-pword?email=${encodeURIComponent(
+          <a href="https://games.coact.live/set-new-pword?email=${encodeURIComponent(
             email
           )}">Set New Password</a>
           <p>If you did not request this, please ignore this email.</p>
@@ -204,8 +204,7 @@ const validateEmail = async (req, res) => {
         console.error("Error sending email:", error);
         return res.json({
           isSuccess: false,
-          msg: "Error sending verification email. Please try again later.",
-        });
+          msg: "Error sending verification email. Please try again later.",        });
       }
       return res.json({
         isSuccess: true,

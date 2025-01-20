@@ -27,7 +27,7 @@ module.exports = {
         allowNull: false,
       },
       time: {
-        type: Sequelize.INTEGER,
+        type: Sequelize.STRING,
         allowNull: false,
       },
       helpnote: {
