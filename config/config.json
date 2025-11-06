@@ -1,7 +1,7 @@
 {
     "development": {
         "username": "root",
-        "password": "admin@2025",
+        "password": "",
         "database": "hdfcgames",
         "host": "127.0.0.1",
         "dialect": "mysql"

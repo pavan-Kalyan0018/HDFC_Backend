@@ -7,8 +7,8 @@ const logger = require("morgan");
 const cors = require("cors");
 
 const routers = require("./app/routes");
-
 const app = express();
+app.use(express.static('public'));
 
 // Enable CORS middleware
 app.use(cors({
