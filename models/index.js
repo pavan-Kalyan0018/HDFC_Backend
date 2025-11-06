@@ -10,12 +10,27 @@ const config = require(__dirname + '/../config/config.json')[env];
 const db = {};
 
 let sequelize;
-if (config.use_env_variable) {
-  sequelize = new Sequelize(process.env[config.use_env_variable], config);
+
+// ✅ If DATABASE_URL exists, use it (for Railway/Render)
+if (process.env.DATABASE_URL) {
+  sequelize = new Sequelize(process.env.DATABASE_URL, {
+    dialect: 'mysql',
+    dialectOptions: {
+      ssl: {
+        require: true,
+        rejectUnauthorized: false
+      }
+    },
+    logging: false
+  });
+  console.log("✅ Connected to Railway MySQL via Sequelize");
 } else {
+  // ✅ Fallback to local config (for localhost)
   sequelize = new Sequelize(config.database, config.username, config.password, config);
+  console.log("✅ Connected to Local MySQL via Sequelize");
 }
 
+// Auto-import all models
 fs
   .readdirSync(__dirname)
   .filter(file => {
@@ -31,6 +46,7 @@ fs
     db[model.name] = model;
   });
 
+// Set up associations if any
 Object.keys(db).forEach(modelName => {
   if (db[modelName].associate) {
     db[modelName].associate(db);
